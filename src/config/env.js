@@ -1,7 +1,7 @@
-import 'dotenv/config';
+import "dotenv/config";
 
 if (!process.env.MONGODB_URI) {
-  throw new Error('MONGODB_URI is not set');
+  throw new Error("MONGODB_URI is not set");
 }
 
 export const env = {

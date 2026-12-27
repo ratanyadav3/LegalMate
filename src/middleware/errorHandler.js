@@ -1,13 +1,14 @@
-import AppError from '../utils/AppError.js';
+import AppError from "../utils/AppError.js";
 
 const toAppError = (err) => {
   if (err instanceof AppError) return err;
-  if (err.type === 'entity.parse.failed')
-    return new AppError(400, 'INVALID_JSON', 'Request body is not valid JSON');
-  if (err.type === 'entity.too.large')
-    return new AppError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
-  if (err.code === 'LIMIT_FILE_SIZE') // from Multer
-    return new AppError(413, 'FILE_TOO_LARGE', 'Maximum size is 20 MB');
+  if (err.type === "entity.parse.failed")
+    return new AppError(400, "INVALID_JSON", "Request body is not valid JSON");
+  if (err.type === "entity.too.large")
+    return new AppError(413, "PAYLOAD_TOO_LARGE", "Request body is too large");
+  if (err.code === "LIMIT_FILE_SIZE")
+    // from Multer
+    return new AppError(413, "FILE_TOO_LARGE", "Maximum size is 20 MB");
   return null;
 };
 
@@ -18,7 +19,7 @@ const errorHandler = (err, req, res, next) => {
   if (!known) console.error(err.stack); // structured logging comes later
 
   const { status, code, message } =
-    known ?? new AppError(500, 'INTERNAL_SERVER_ERROR', 'Something went wrong');
+    known ?? new AppError(500, "INTERNAL_SERVER_ERROR", "Something went wrong");
 
   res.status(status).json({ error: { code, message } });
 };
