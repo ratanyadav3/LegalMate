@@ -1,7 +1,13 @@
 import AppError from '../utils/AppError.js';
+import { ZodError } from 'zod';
+
 
 const toAppError = (err) => {
   if (err instanceof AppError) return err;
+  if (err instanceof ZodError) {
+  const { path, message } = err.issues[0];
+  return new AppError(400, 'VALIDATION_ERROR', `${path.join('.') || 'body'}: ${message}`);
+}
   if (err.type === 'entity.parse.failed')
     return new AppError(400, 'INVALID_JSON', 'Request body is not valid JSON');
   if (err.type === 'entity.too.large')
