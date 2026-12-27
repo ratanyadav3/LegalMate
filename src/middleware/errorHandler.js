@@ -1,13 +1,11 @@
-
-import AppError from "../utils/AppError.js";
 import { ZodError } from "zod";
+import AppError from "../utils/AppError.js";
 
 const toAppError = (err) => {
   if (err instanceof AppError) return err;
 
   if (err instanceof ZodError) {
     const { path, message } = err.issues[0];
-
     return new AppError(
       400,
       "VALIDATION_ERROR",
@@ -16,19 +14,11 @@ const toAppError = (err) => {
   }
 
   if (err.type === "entity.parse.failed") {
-    return new AppError(
-      400,
-      "INVALID_JSON",
-      "Request body is not valid JSON",
-    );
+    return new AppError(400, "INVALID_JSON", "Request body is not valid JSON");
   }
 
   if (err.type === "entity.too.large") {
-    return new AppError(
-      413,
-      "PAYLOAD_TOO_LARGE",
-      "Request body is too large",
-    );
+    return new AppError(413, "PAYLOAD_TOO_LARGE", "Request body is too large");
   }
 
   if (err.code === "LIMIT_FILE_SIZE") {
