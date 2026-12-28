@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import { app } from "./app.js";
 import mongoose from "mongoose";
+import { purgeDeleted } from "./modules/documents/document.service.js";
 
 dotenv.config();
 
@@ -26,3 +27,8 @@ connectDB()
   .catch((err) => {
     console.log("mongoDB connection failed  ! ! ! ", err);
   });
+
+const sweep = () =>
+  purgeDeleted().catch((error) => console.error(error.message));
+sweep();
+setInterval(sweep, 60_000);

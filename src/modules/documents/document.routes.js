@@ -45,3 +45,20 @@ documentRouter.post("/", limiter, receive.single("file"), async (req, res) => {
 documentRouter.get("/:id", async (req, res) => {
   res.json(await service.getOne(req.userId, req.params.id));
 });
+
+const listSchema = z.object({
+  cursor: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+documentRouter.get("/", async (req, res) => {
+  res.json(await service.list(req.userId, listSchema.parse(req.query)));
+});
+
+documentRouter.delete("/:id", async (req, res) => {
+  await service.remove(req.userId, req.params.id);
+  res.status(202).end();
+});

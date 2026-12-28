@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { fileTypeFromFile } from "file-type";
 import mongoose from "mongoose";
 import { Document, DocumentVersion } from "./document.model.js";
-import { saveFile } from "../../services/storage.js";
+import { saveFile, removeFile } from "../../services/storage.js";
 import AppError from "../../utils/AppError.js";
 
 async function hashFile(filePath) {
@@ -56,4 +56,55 @@ export async function getOne(ownerId, id) {
     .sort({ versionNo: 1 })
     .lean();
   return { ...document, versions };
+}
+
+export async function list(ownerId, { cursor, limit }) {
+  const filter = { ownerId, deletedAt: null };
+  if (cursor) filter._id = { $lt: cursor };
+
+  // Fetch one extra to learn whether another page exists
+  const rows = await Document.find(filter)
+    .sort({ _id: -1 })
+    .limit(limit + 1)
+    .select("title lastVersionNo createdAt")
+    .lean();
+  const items = rows.slice(0, limit);
+
+  return {
+    items,
+    nextCursor: rows.length > limit ? items.at(-1)._id : null,
+  };
+}
+
+async function purge(documentId) {
+  const versions = await DocumentVersion.find({ documentId })
+    .select("storageKey")
+    .lean();
+  for (const { storageKey } of versions) await removeFile(storageKey);
+
+  await DocumentVersion.deleteMany({ documentId });
+  await Document.deleteOne({ _id: documentId });
+}
+
+export async function remove(ownerId, id) {
+  const document =
+    mongoose.isValidObjectId(id) &&
+    (await Document.findOneAndUpdate(
+      { _id: id, ownerId, deletedAt: null },
+      { deletedAt: new Date() },
+    ));
+  if (!document) {
+    throw new AppError(404, "NOT_FOUND", "Document not found");
+  }
+  // Not awaited: the response doesn't wait for cleanup
+  purge(document._id).catch((error) => console.error(error.message));
+}
+
+export async function purgeDeleted() {
+  const documents = await Document.find({ deletedAt: { $ne: null } })
+    .select("_id")
+    .lean();
+  for (const { _id } of documents) {
+    await purge(_id).catch((error) => console.error(error.message));
+  }
 }
