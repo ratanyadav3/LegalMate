@@ -25,6 +25,10 @@ const toAppError = (err) => {
     return new AppError(413, "FILE_TOO_LARGE", "Maximum size is 20 MB");
   }
 
+  if (err.name === "MulterError") {
+    return new AppError(400, "INVALID_UPLOAD", err.message);
+  }
+
   return null;
 };
 
