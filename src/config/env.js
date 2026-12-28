@@ -1,10 +1,15 @@
-import 'dotenv/config';
+import "dotenv/config";
 
 if (!process.env.MONGODB_URI) {
-  throw new Error('MONGODB_URI is not set');
+  throw new Error("MONGODB_URI is not set");
+}
+if (!(process.env.JWT_SECRET?.length >= 32)) {
+  throw new Error("JWT_SECRET is missing or too short");
 }
 
 export const env = {
   port: Number(process.env.PORT) || 3000,
   mongoUri: process.env.MONGODB_URI,
+  jwtSecret: process.env.JWT_SECRET,
+  isProduction: process.env.NODE_ENV === "production",
 };
