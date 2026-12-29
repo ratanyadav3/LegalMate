@@ -5,6 +5,8 @@ import mongoose from "mongoose";
 import { Document, DocumentVersion } from "./document.model.js";
 import { saveFile, removeFile } from "../../services/storage.js";
 import AppError from "../../utils/AppError.js";
+import { enqueue } from "../../queues/document.queue.js";
+import { Page } from "../extraction/page.model.js";
 
 async function hashFile(filePath) {
   const hash = createHash("sha256");
@@ -39,6 +41,8 @@ export async function upload(ownerId, file, title) {
   await saveFile(file.path, version.storageKey);
   version.processingStatus = "pending";
   await version.save();
+  // If this fails, the reconciler retries later
+  await enqueue(version.id).catch((error) => console.error(error.message));
 
   return { documentId: document.id, versionId: version.id, status: "pending" };
 }
@@ -52,7 +56,10 @@ export async function getOne(ownerId, id) {
   }
 
   const versions = await DocumentVersion.find({ documentId: id, ownerId })
-    .select("versionNo fileName fileSize processingStatus createdAt")
+    .select(
+      "versionNo fileName fileSize processingStatus stage " +
+        "failure.code failure.message createdAt",
+    )
     .sort({ versionNo: 1 })
     .lean();
   return { ...document, versions };
@@ -82,6 +89,7 @@ async function purge(documentId) {
     .lean();
   for (const { storageKey } of versions) await removeFile(storageKey);
 
+  await Page.deleteMany({ documentId });
   await DocumentVersion.deleteMany({ documentId });
   await Document.deleteOne({ _id: documentId });
 }
