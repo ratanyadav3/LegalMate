@@ -12,4 +12,5 @@ export const env = {
   mongoUri: process.env.MONGODB_URI,
   jwtSecret: process.env.JWT_SECRET,
   isProduction: process.env.NODE_ENV === "production",
+  redisUrl: process.env.REDIS_URL || "redis://localhost:6379",
 };

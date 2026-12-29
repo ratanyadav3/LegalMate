@@ -10,3 +10,5 @@ export async function saveFile(sourcePath, key) {
 }
 
 export const removeFile = (key) => rm(path.join(root, key), { force: true });
+
+export const filePathFor = (key) => path.join(root, key);
